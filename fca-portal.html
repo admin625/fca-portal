@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="FCA">
+    <meta name="theme-color" content="#0f172a">
+    <title>FCA Portal</title>
+    
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="data:application/json;base64,eyJuYW1lIjoiRkNBIFBvcnRhbCIsInNob3J0X25hbWUiOiJGQ0EiLCJzdGFydF91cmwiOiIuIiwiZGlzcGxheSI6InN0YW5kYWxvbmUiLCJiYWNrZ3JvdW5kX2NvbG9yIjoiIzBmMTcyYSIsInRoZW1lX2NvbG9yIjoiIzBmMTcyYSJ9">
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            min-height: 100vh;
+            min-height: -webkit-fill-available;
+            color: #f1f5f9;
+        }
+
+        html {
+            height: -webkit-fill-available;
+        }
+
+        /* Login Screen */
+        .login-screen {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 24px;
+        }
+
+        .login-screen.hidden {
+            display: none;
+        }
+
+        .logo {
+            font-size: 3rem;
+            margin-bottom: 8px;
+        }
+
+        .brand {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #00d4aa;
+            margin-bottom: 8px;
+        }
+
+        .tagline {
+            color: #64748b;
+            font-size: 0.9rem;
+            margin-bottom: 40px;
+            text-align: center;
+        }
+
+        .login-card {
+            background: rgba(30, 41, 59, 0.8);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 20px;
+            padding: 32px 24px;
+            width: 100%;
+            max-width: 360px;
+            backdrop-filter: blur(10px);
+        }
+
+        .login-card h2 {
+            font-size: 1.25rem;
+            margin-bottom: 24px;
+            text-align: center;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        .input-group label {
+            display: block;
+            font-size: 0.85rem;
+            color: #94a3b8;
+            margin-bottom: 8px;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 16px;
+            background: rgba(15, 23, 42, 0.8);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 12px;
+            color: #f1f5f9;
+            font-size: 16px; /* Prevents zoom on iOS */
+            transition: border-color 0.2s;
+        }
+
+        .input-group input:focus {
+            outline: none;
+            border-color: #00d4aa;
+        }
+
+        .input-group input::placeholder {
+            color: #475569;
+        }
+
+        .login-btn {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, #00d4aa 0%, #00b894 100%);
+            border: none;
+            border-radius: 12px;
+            color: #0f172a;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .login-btn:active {
+            transform: scale(0.98);
+        }
+
+        .login-btn:disabled {
+            background: #334155;
+            color: #64748b;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .signup-link {
+            text-align: center;
+            margin-top: 24px;
+            font-size: 0.9rem;
+            color: #64748b;
+        }
+
+        .signup-link a {
+            color: #00d4aa;
+            text-decoration: none;
+        }
+
+        .login-error {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            color: #f87171;
+            padding: 12px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            font-size: 0.9rem;
+            text-align: center;
+            display: none;
+        }
+
+        .login-error.visible {
+            display: block;
+        }
+
+        /* Dashboard Screen */
+        .dashboard {
+            display: none;
+            flex-direction: column;
+            min-height: 100vh;
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+
+        .dashboard.visible {
+            display: flex;
+        }
+
+        /* Header */
+        .header {
+            padding: 20px 20px 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .greeting {
+            font-size: 0.9rem;
+            color: #64748b;
+        }
+
+        .greeting strong {
+            display: block;
+            font-size: 1.25rem;
+            color: #f1f5f9;
+            margin-top: 4px;
+        }
+
+        .logout-btn {
+            padding: 8px 16px;
+            background: rgba(255,255,255,0.1);
+            border: none;
+            border-radius: 8px;
+            color: #94a3b8;
+            font-size: 0.85rem;
+            cursor: pointer;
+        }
+
+        /* Status Cards */
+        .status-section {
+            padding: 20px;
+        }
+
+        .tier-card {
+            background: linear-gradient(135deg, rgba(0, 212, 170, 0.15) 0%, rgba(0, 184, 148, 0.1) 100%);
+            border: 1px solid rgba(0, 212, 170, 0.3);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 16px;
+        }
+
+        .tier-card.trial {
+            background: linear-gradient(135deg, rgba(251, 191, 36, 0.15) 0%, rgba(245, 158, 11, 0.1) 100%);
+            border-color: rgba(251, 191, 36, 0.3);
+        }
+
+        .tier-card.expired {
+            background: linear-gradient(135deg, rgba(239, 68, 68, 0.15) 0%, rgba(220, 38, 38, 0.1) 100%);
+            border-color: rgba(239, 68, 68, 0.3);
+        }
+
+        .tier-badge {
+            display: inline-block;
+            padding: 6px 14px;
+            background: rgba(0, 212, 170, 0.2);
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #00d4aa;
+            margin-bottom: 12px;
+        }
+
+        .tier-card.trial .tier-badge {
+            background: rgba(251, 191, 36, 0.2);
+            color: #fbbf24;
+        }
+
+        .tier-card.expired .tier-badge {
+            background: rgba(239, 68, 68, 0.2);
+            color: #f87171;
+        }
+
+        .tier-name {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .tier-detail {
+            font-size: 0.85rem;
+            color: #94a3b8;
+        }
+
+        .usage-card {
+            background: rgba(30, 41, 59, 0.6);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 16px;
+            padding: 20px;
+        }
+
+        .usage-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .usage-label {
+            font-size: 0.9rem;
+            color: #94a3b8;
+        }
+
+        .usage-count {
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        .usage-bar {
+            height: 8px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .usage-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #00d4aa, #00b894);
+            border-radius: 4px;
+            transition: width 0.5s ease;
+        }
+
+        .usage-fill.warning {
+            background: linear-gradient(90deg, #fbbf24, #f59e0b);
+        }
+
+        .usage-fill.danger {
+            background: linear-gradient(90deg, #f87171, #ef4444);
+        }
+
+        /* Action Buttons */
+        .actions-section {
+            padding: 0 20px;
+            flex: 1;
+        }
+
+        .section-title {
+            font-size: 0.85rem;
+            color: #64748b;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 16px;
+        }
+
+        .action-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .action-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 24px 16px;
+            background: rgba(30, 41, 59, 0.8);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 16px;
+            text-decoration: none;
+            color: #f1f5f9;
+            transition: transform 0.2s, border-color 0.2s;
+        }
+
+        .action-btn:active {
+            transform: scale(0.97);
+        }
+
+        .action-btn:hover {
+            border-color: rgba(0, 212, 170, 0.5);
+        }
+
+        .action-btn.disabled {
+            opacity: 0.5;
+            pointer-events: none;
+        }
+
+        .action-icon {
+            font-size: 2rem;
+            margin-bottom: 12px;
+        }
+
+        .action-label {
+            font-size: 0.9rem;
+            font-weight: 500;
+            text-align: center;
+        }
+
+        .action-sublabel {
+            font-size: 0.75rem;
+            color: #64748b;
+            margin-top: 4px;
+        }
+
+        /* Full Width Button */
+        .action-btn.full {
+            grid-column: span 2;
+            flex-direction: row;
+            justify-content: flex-start;
+            padding: 20px;
+            gap: 16px;
+        }
+
+        .action-btn.full .action-icon {
+            margin-bottom: 0;
+            font-size: 1.75rem;
+        }
+
+        .action-btn.full .action-text {
+            text-align: left;
+        }
+
+        /* Photo Count Badge */
+        .photo-count {
+            display: inline-block;
+            background: rgba(0, 212, 170, 0.2);
+            color: #00d4aa;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            margin-top: 8px;
+        }
+
+        /* Quick Stats */
+        .quick-stats {
+            display: flex;
+            gap: 12px;
+            padding: 20px;
+            margin-top: auto;
+        }
+
+        .stat-item {
+            flex: 1;
+            background: rgba(30, 41, 59, 0.6);
+            border-radius: 12px;
+            padding: 16px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #00d4aa;
+        }
+
+        .stat-label {
+            font-size: 0.75rem;
+            color: #64748b;
+            margin-top: 4px;
+        }
+
+        /* Install PWA Banner */
+        .pwa-banner {
+            display: none;
+            padding: 16px 20px;
+            background: linear-gradient(135deg, rgba(88, 166, 255, 0.15) 0%, rgba(56, 139, 253, 0.1) 100%);
+            border-top: 1px solid rgba(88, 166, 255, 0.2);
+        }
+
+        .pwa-banner.visible {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .pwa-banner-text {
+            flex: 1;
+            font-size: 0.85rem;
+        }
+
+        .pwa-banner-text strong {
+            display: block;
+            color: #58a6ff;
+        }
+
+        .pwa-install-btn {
+            padding: 10px 20px;
+            background: #58a6ff;
+            border: none;
+            border-radius: 8px;
+            color: #0f172a;
+            font-weight: 600;
+            font-size: 0.85rem;
+            cursor: pointer;
+        }
+
+        .pwa-dismiss {
+            padding: 8px;
+            background: none;
+            border: none;
+            color: #64748b;
+            cursor: pointer;
+            font-size: 1.25rem;
+        }
+
+        /* Loading State */
+        .loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid rgba(0, 212, 170, 0.2);
+            border-top-color: #00d4aa;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Renew Banner */
+        .renew-banner {
+            display: none;
+            padding: 16px 20px;
+            background: linear-gradient(135deg, rgba(251, 191, 36, 0.15) 0%, rgba(245, 158, 11, 0.1) 100%);
+            border-bottom: 1px solid rgba(251, 191, 36, 0.2);
+            text-align: center;
+        }
+
+        .renew-banner.visible {
+            display: block;
+        }
+
+        .renew-banner p {
+            font-size: 0.9rem;
+            margin-bottom: 12px;
+        }
+
+        .renew-btn {
+            padding: 10px 24px;
+            background: #fbbf24;
+            border: none;
+            border-radius: 8px;
+            color: #0f172a;
+            font-weight: 600;
+            font-size: 0.9rem;
+            cursor: pointer;
+        }
+
+        /* Responsive */
+        @media (min-width: 768px) {
+            .dashboard {
+                max-width: 480px;
+                margin: 0 auto;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Login Screen -->
+    <div class="login-screen" id="loginScreen">
+        <div class="logo">💪</div>
+        <div class="brand">FCA Portal</div>
+        <p class="tagline">Fitness Content Agent<br>Your AI-powered social media partner</p>
+        
+        <div class="login-card">
+            <h2>Welcome Back</h2>
+            
+            <div class="login-error" id="loginError"></div>
+            
+            <div class="input-group">
+                <label>Email Address</label>
+                <input type="email" id="emailInput" placeholder="your@email.com" autocomplete="email">
+            </div>
+            
+            <button class="login-btn" id="loginBtn">Access Portal</button>
+            
+            <p class="signup-link">
+                New here? <a href="https://fca-signup.netlify.app" id="signupLink">Start your free trial</a>
+            </p>
+        </div>
+    </div>
+
+    <!-- Dashboard Screen -->
+    <div class="dashboard" id="dashboard">
+        <!-- Renew Banner (for expired/expiring) -->
+        <div class="renew-banner" id="renewBanner">
+            <p>⚠️ Your subscription needs attention</p>
+            <button class="renew-btn" onclick="window.location.href='https://fca-signup.netlify.app/renew'">Renew Now</button>
+        </div>
+
+        <!-- Header -->
+        <div class="header">
+            <div class="greeting">
+                Good <span id="timeOfDay">morning</span>,
+                <strong id="userName">User</strong>
+            </div>
+            <button class="logout-btn" id="logoutBtn">Sign Out</button>
+        </div>
+
+        <!-- Status Section -->
+        <div class="status-section">
+            <div class="tier-card" id="tierCard">
+                <span class="tier-badge" id="tierBadge">PRO</span>
+                <div class="tier-name" id="tierName">Content + Images</div>
+                <div class="tier-detail" id="tierDetail">$149/month • Renews Jan 15</div>
+            </div>
+            
+            <div class="usage-card">
+                <div class="usage-header">
+                    <span class="usage-label">Posts This Month</span>
+                    <span class="usage-count"><span id="usageCount">0</span> / <span id="usageLimit">100</span></span>
+                </div>
+                <div class="usage-bar">
+                    <div class="usage-fill" id="usageFill" style="width: 0%"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Actions Section -->
+        <div class="actions-section">
+            <div class="section-title">Quick Actions</div>
+            
+            <div class="action-grid">
+                <a href="#" class="action-btn" id="contentBtn">
+                    <span class="action-icon">✨</span>
+                    <span class="action-label">Generate Content</span>
+                    <span class="action-sublabel">Create posts</span>
+                </a>
+                
+                <a href="#" class="action-btn" id="photosBtn">
+                    <span class="action-icon">📸</span>
+                    <span class="action-label">Upload Photos</span>
+                    <span class="action-sublabel" id="photoCountLabel">Add to library</span>
+                </a>
+                
+                <a href="#" class="action-btn full" id="historyBtn">
+                    <span class="action-icon">📊</span>
+                    <div class="action-text">
+                        <span class="action-label">View History</span>
+                        <span class="action-sublabel">See past content</span>
+                    </div>
+                </a>
+            </div>
+        </div>
+
+        <!-- Quick Stats -->
+        <div class="quick-stats">
+            <div class="stat-item">
+                <div class="stat-value" id="totalPosts">0</div>
+                <div class="stat-label">Total Posts</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="photoLibrary">0</div>
+                <div class="stat-label">Photos</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="daysActive">0</div>
+                <div class="stat-label">Days Active</div>
+            </div>
+        </div>
+
+        <!-- PWA Install Banner -->
+        <div class="pwa-banner" id="pwaBanner">
+            <div class="pwa-banner-text">
+                <strong>Install FCA</strong>
+                Add to home screen for quick access
+            </div>
+            <button class="pwa-install-btn" id="pwaInstallBtn">Install</button>
+            <button class="pwa-dismiss" id="pwaDismiss">×</button>
+        </div>
+    </div>
+
+    <script>
+        // Configuration
+        const CONFIG = {
+            supabaseUrl: 'https://kidgcrqxrfcbsaeguwop.supabase.co',
+            supabaseAnonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtpZGdjcnF4cmZjYnNhZWd1d29wIiwicm9sZSI6ImFub24iLCJpYXQiOjE3MjgxNTg4NDMsImV4cCI6MjA0MzczNDg0M30.VLLnotgEv8cy6rUPFLnHqfBVXniqL8BpGmo1dclvcy4',
+            contentFormUrl: 'https://fca-form.netlify.app',
+            photoUploadUrl: 'https://fca-photo-upload.netlify.app',
+            signupUrl: 'https://fca-signup.netlify.app'
+        };
+
+        // Tier definitions
+        const TIERS = {
+            'trial': { name: 'Free Trial', price: 'Free', limit: 16, hasImages: true },
+            'content': { name: 'Content Only', price: '$79/month', limit: 100, hasImages: false },
+            'content_images': { name: 'Content + Images', price: '$149/month', limit: 100, hasImages: true },
+            'full': { name: 'Full Suite', price: '$249/month', limit: 100, hasImages: true, hasReels: true }
+        };
+
+        // State
+        let currentClient = null;
+        let deferredPrompt = null;
+
+        // Elements
+        const loginScreen = document.getElementById('loginScreen');
+        const dashboard = document.getElementById('dashboard');
+        const emailInput = document.getElementById('emailInput');
+        const loginBtn = document.getElementById('loginBtn');
+        const loginError = document.getElementById('loginError');
+        const logoutBtn = document.getElementById('logoutBtn');
+
+        // Check for saved session
+        document.addEventListener('DOMContentLoaded', () => {
+            const savedEmail = localStorage.getItem('fca_email');
+            if (savedEmail) {
+                emailInput.value = savedEmail;
+                loginWithEmail(savedEmail);
+            }
+            updateTimeOfDay();
+        });
+
+        // PWA Install prompt
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            if (!localStorage.getItem('pwa_dismissed')) {
+                document.getElementById('pwaBanner').classList.add('visible');
+            }
+        });
+
+        document.getElementById('pwaInstallBtn')?.addEventListener('click', async () => {
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                const { outcome } = await deferredPrompt.userChoice;
+                if (outcome === 'accepted') {
+                    document.getElementById('pwaBanner').classList.remove('visible');
+                }
+                deferredPrompt = null;
+            }
+        });
+
+        document.getElementById('pwaDismiss')?.addEventListener('click', () => {
+            document.getElementById('pwaBanner').classList.remove('visible');
+            localStorage.setItem('pwa_dismissed', 'true');
+        });
+
+        // Login handler
+        loginBtn.addEventListener('click', () => {
+            const email = emailInput.value.trim().toLowerCase();
+            if (email && email.includes('@')) {
+                loginWithEmail(email);
+            } else {
+                showLoginError('Please enter a valid email address');
+            }
+        });
+
+        emailInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                loginBtn.click();
+            }
+        });
+
+        // Logout handler
+        logoutBtn.addEventListener('click', () => {
+            localStorage.removeItem('fca_email');
+            currentClient = null;
+            dashboard.classList.remove('visible');
+            loginScreen.classList.remove('hidden');
+            emailInput.value = '';
+        });
+
+        async function loginWithEmail(email) {
+            loginBtn.disabled = true;
+            loginBtn.textContent = 'Checking...';
+            loginError.classList.remove('visible');
+
+            try {
+                // Query Supabase for client
+                const response = await fetch(
+                    `${CONFIG.supabaseUrl}/rest/v1/clients?email=eq.${encodeURIComponent(email)}&select=*`,
+                    {
+                        headers: {
+                            'apikey': CONFIG.supabaseAnonKey,
+                            'Authorization': `Bearer ${CONFIG.supabaseAnonKey}`
+                        }
+                    }
+                );
+
+                const clients = await response.json();
+
+                if (!clients || clients.length === 0) {
+                    showLoginError('Account not found. Please sign up first.');
+                    return;
+                }
+
+                currentClient = clients[0];
+                localStorage.setItem('fca_email', email);
+
+                // Get photo count
+                const photoResponse = await fetch(
+                    `${CONFIG.supabaseUrl}/rest/v1/client_images?client_id=eq.${currentClient.id}&select=id`,
+                    {
+                        headers: {
+                            'apikey': CONFIG.supabaseAnonKey,
+                            'Authorization': `Bearer ${CONFIG.supabaseAnonKey}`
+                        }
+                    }
+                );
+                const photos = await photoResponse.json();
+                currentClient.photoCount = photos?.length || 0;
+
+                // Show dashboard
+                showDashboard();
+
+            } catch (error) {
+                console.error('Login error:', error);
+                showLoginError('Connection error. Please try again.');
+            } finally {
+                loginBtn.disabled = false;
+                loginBtn.textContent = 'Access Portal';
+            }
+        }
+
+        function showLoginError(message) {
+            loginError.textContent = message;
+            loginError.classList.add('visible');
+        }
+
+        function showDashboard() {
+            loginScreen.classList.add('hidden');
+            dashboard.classList.add('visible');
+            populateDashboard();
+        }
+
+        function populateDashboard() {
+            if (!currentClient) return;
+
+            // User name
+            const name = currentClient.brand_name || currentClient.contact_name || currentClient.email.split('@')[0];
+            document.getElementById('userName').textContent = name;
+
+            // Tier info
+            const tier = currentClient.tier || 'trial';
+            const tierInfo = TIERS[tier] || TIERS.trial;
+            const tierCard = document.getElementById('tierCard');
+            const tierBadge = document.getElementById('tierBadge');
+            const tierName = document.getElementById('tierName');
+            const tierDetail = document.getElementById('tierDetail');
+
+            // Check trial/subscription status
+            const isTrialActive = checkTrialStatus();
+            const isSubscriptionActive = checkSubscriptionStatus();
+
+            if (tier === 'trial') {
+                tierCard.className = 'tier-card trial';
+                tierBadge.textContent = 'TRIAL';
+                tierName.textContent = 'Free Trial';
+                
+                const trialEnd = new Date(currentClient.trial_end_date);
+                const daysLeft = Math.max(0, Math.ceil((trialEnd - new Date()) / (1000 * 60 * 60 * 24)));
+                tierDetail.textContent = `${daysLeft} days remaining • ${currentClient.posts_remaining || 0} posts left`;
+                
+                if (daysLeft <= 2 || !isTrialActive) {
+                    document.getElementById('renewBanner').classList.add('visible');
+                }
+            } else if (!isSubscriptionActive) {
+                tierCard.className = 'tier-card expired';
+                tierBadge.textContent = 'EXPIRED';
+                tierName.textContent = tierInfo.name;
+                tierDetail.textContent = 'Subscription expired';
+                document.getElementById('renewBanner').classList.add('visible');
+            } else {
+                tierCard.className = 'tier-card';
+                tierBadge.textContent = tier === 'content' ? 'BASIC' : tier === 'full' ? 'PREMIUM' : 'PRO';
+                tierName.textContent = tierInfo.name;
+                
+                const renewDate = new Date(currentClient.subscription_end_date || currentClient.next_billing_date);
+                tierDetail.textContent = `${tierInfo.price} • Renews ${renewDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`;
+            }
+
+            // Usage
+            const used = currentClient.posts_used_this_month || 0;
+            const limit = tier === 'trial' ? 16 : tierInfo.limit;
+            const percentage = Math.min(100, (used / limit) * 100);
+
+            document.getElementById('usageCount').textContent = used;
+            document.getElementById('usageLimit').textContent = limit;
+            
+            const usageFill = document.getElementById('usageFill');
+            usageFill.style.width = `${percentage}%`;
+            usageFill.className = 'usage-fill' + (percentage > 90 ? ' danger' : percentage > 70 ? ' warning' : '');
+
+            // Stats
+            document.getElementById('totalPosts').textContent = currentClient.total_posts || 0;
+            document.getElementById('photoLibrary').textContent = currentClient.photoCount || 0;
+            
+            const createdAt = new Date(currentClient.created_at);
+            const daysActive = Math.ceil((new Date() - createdAt) / (1000 * 60 * 60 * 24));
+            document.getElementById('daysActive').textContent = daysActive;
+
+            // Photo count label
+            const photoCount = currentClient.photoCount || 0;
+            document.getElementById('photoCountLabel').textContent = photoCount > 0 ? `${photoCount} in library` : 'Add to library';
+
+            // Setup action buttons
+            const contentBtn = document.getElementById('contentBtn');
+            const photosBtn = document.getElementById('photosBtn');
+
+            contentBtn.href = `${CONFIG.contentFormUrl}?email=${encodeURIComponent(currentClient.email)}`;
+            photosBtn.href = `${CONFIG.photoUploadUrl}?email=${encodeURIComponent(currentClient.email)}`;
+
+            // Disable photos button if tier doesn't include images
+            if (!tierInfo.hasImages && tier !== 'trial') {
+                photosBtn.classList.add('disabled');
+                photosBtn.querySelector('.action-sublabel').textContent = 'Upgrade required';
+            }
+        }
+
+        function checkTrialStatus() {
+            if (!currentClient.trial_end_date) return false;
+            const trialEnd = new Date(currentClient.trial_end_date);
+            return trialEnd > new Date() && (currentClient.posts_remaining || 0) > 0;
+        }
+
+        function checkSubscriptionStatus() {
+            if (!currentClient.subscription_end_date && !currentClient.next_billing_date) return false;
+            const endDate = new Date(currentClient.subscription_end_date || currentClient.next_billing_date);
+            return endDate > new Date() && currentClient.subscription_status === 'active';
+        }
+
+        function updateTimeOfDay() {
+            const hour = new Date().getHours();
+            let greeting = 'morning';
+            if (hour >= 12 && hour < 17) greeting = 'afternoon';
+            else if (hour >= 17) greeting = 'evening';
+            document.getElementById('timeOfDay').textContent = greeting;
+        }
+    </script>
+</body>
+</html>
