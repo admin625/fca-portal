@@ -9,9 +9,6 @@
     <meta name="theme-color" content="#0f172a">
     <title>FCA Portal</title>
     
-    <!-- PWA Manifest -->
-    <link rel="manifest" href="data:application/json;base64,eyJuYW1lIjoiRkNBIFBvcnRhbCIsInNob3J0X25hbWUiOiJGQ0EiLCJzdGFydF91cmwiOiIuIiwiZGlzcGxheSI6InN0YW5kYWxvbmUiLCJiYWNrZ3JvdW5kX2NvbG9yIjoiIzBmMTcyYSIsInRoZW1lX2NvbG9yIjoiIzBmMTcyYSJ9">
-    
     <style>
         * {
             margin: 0;
@@ -99,7 +96,7 @@
             border: 1px solid rgba(255,255,255,0.1);
             border-radius: 12px;
             color: #f1f5f9;
-            font-size: 16px; /* Prevents zoom on iOS */
+            font-size: 16px;
             transition: border-color 0.2s;
         }
 
@@ -229,6 +226,11 @@
             border-color: rgba(239, 68, 68, 0.3);
         }
 
+        .tier-card.admin {
+            background: linear-gradient(135deg, rgba(139, 92, 246, 0.2) 0%, rgba(109, 40, 217, 0.15) 100%);
+            border-color: rgba(139, 92, 246, 0.4);
+        }
+
         .tier-badge {
             display: inline-block;
             padding: 6px 14px;
@@ -248,6 +250,11 @@
         .tier-card.expired .tier-badge {
             background: rgba(239, 68, 68, 0.2);
             color: #f87171;
+        }
+
+        .tier-card.admin .tier-badge {
+            background: rgba(139, 92, 246, 0.3);
+            color: #a78bfa;
         }
 
         .tier-name {
@@ -389,18 +396,6 @@
             text-align: left;
         }
 
-        /* Photo Count Badge */
-        .photo-count {
-            display: inline-block;
-            background: rgba(0, 212, 170, 0.2);
-            color: #00d4aa;
-            padding: 4px 10px;
-            border-radius: 12px;
-            font-size: 0.75rem;
-            font-weight: 600;
-            margin-top: 8px;
-        }
-
         /* Quick Stats */
         .quick-stats {
             display: flex;
@@ -471,27 +466,6 @@
             color: #64748b;
             cursor: pointer;
             font-size: 1.25rem;
-        }
-
-        /* Loading State */
-        .loading {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            min-height: 100vh;
-        }
-
-        .spinner {
-            width: 40px;
-            height: 40px;
-            border: 3px solid rgba(0, 212, 170, 0.2);
-            border-top-color: #00d4aa;
-            border-radius: 50%;
-            animation: spin 1s linear infinite;
-        }
-
-        @keyframes spin {
-            to { transform: rotate(360deg); }
         }
 
         /* Renew Banner */
@@ -649,20 +623,20 @@
 
     <script>
         // Configuration
-     const CONFIG = {
-    supabaseUrl: 'https://kidgcrqxrfcbsaeguwop.supabase.co',
-    supabaseAnonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtpZGdjcnF4cmZjYnNhZWd1d29wIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTg2MzY5MzQsImV4cCI6MjA3NDIxMjkzNH0.7u__bKIRGD7xt3JcoME2CBjIF7dGdkqE24IQ26hCe3k',
-    contentFormUrl: 'https://fca-content-images.netlify.app',
-    photoUploadUrl: 'https://fca-photo-upload.netlify.app',
-    signupUrl: 'https://fca-signup.netlify.app'
-};
+        const CONFIG = {
+            supabaseUrl: 'https://kidgcrqxrfcbsaeguwop.supabase.co',
+            supabaseAnonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtpZGdjcnF4cmZjYnNhZWd1d29wIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTg2MzY5MzQsImV4cCI6MjA3NDIxMjkzNH0.7u__bKIRGD7xt3JcoME2CBjIF7dGdkqE24IQ26hCe3k',
+            contentFormUrl: 'https://fca-content-images.netlify.app',
+            photoUploadUrl: 'https://fca-photo-upload.netlify.app',
+            signupUrl: 'https://fca-signup.netlify.app',
+            adminEmails: ['admin@fiorsaoirse.com']
+        };
 
-        // Tier definitions
+        // Tier definitions - matching database values
         const TIERS = {
-            'trial': { name: 'Free Trial', price: 'Free', limit: 16, hasImages: true },
-            'content': { name: 'Content Only', price: '$79/month', limit: 100, hasImages: false },
-            'content_images': { name: 'Content + Images', price: '$149/month', limit: 100, hasImages: true },
-            'full': { name: 'Full Suite', price: '$249/month', limit: 100, hasImages: true, hasReels: true }
+            'basic': { name: 'Content Only', price: '$79/month', limit: 100, hasImages: false },
+            'pro': { name: 'Content + Images', price: '$149/month', limit: 100, hasImages: true },
+            'premium': { name: 'Full Suite', price: '$249/month', limit: 100, hasImages: true, hasReels: true }
         };
 
         // State
@@ -775,7 +749,7 @@
                     }
                 );
                 const photos = await photoResponse.json();
-                currentClient.photoCount = photos?.length || 0;
+                currentClient.photoCount = Array.isArray(photos) ? photos.length : 0;
 
                 // Show dashboard
                 showDashboard();
@@ -803,63 +777,79 @@
         function populateDashboard() {
             if (!currentClient) return;
 
+            const isAdmin = CONFIG.adminEmails.includes(currentClient.email.toLowerCase());
+
             // User name
-            const name = currentClient.brand_name || currentClient.contact_name || currentClient.email.split('@')[0];
+            const name = currentClient.name || currentClient.business_name || currentClient.email.split('@')[0];
             document.getElementById('userName').textContent = name;
 
             // Tier info
-            const tier = currentClient.tier || 'trial';
-            const tierInfo = TIERS[tier] || TIERS.trial;
+            const tier = currentClient.tier || 'basic';
+            const tierInfo = TIERS[tier] || TIERS.basic;
             const tierCard = document.getElementById('tierCard');
             const tierBadge = document.getElementById('tierBadge');
             const tierName = document.getElementById('tierName');
             const tierDetail = document.getElementById('tierDetail');
 
-            // Check trial/subscription status
-            const isTrialActive = checkTrialStatus();
-            const isSubscriptionActive = checkSubscriptionStatus();
+            // Check subscription status
+            const isActive = currentClient.subscription_status === 'active';
+            const trialEndsAt = currentClient.trial_ends_at ? new Date(currentClient.trial_ends_at) : null;
+            const isTrialExpired = trialEndsAt && trialEndsAt < new Date();
 
-            if (tier === 'trial') {
+            if (isAdmin) {
+                // Admin view - no restrictions shown
+                tierCard.className = 'tier-card admin';
+                tierBadge.textContent = 'ADMIN';
+                tierName.textContent = 'Administrator';
+                tierDetail.textContent = 'Unlimited access';
+                document.getElementById('renewBanner').classList.remove('visible');
+            } else if (isActive && tier) {
+                // Active subscription
+                tierCard.className = 'tier-card';
+                tierBadge.textContent = tier.toUpperCase();
+                tierName.textContent = tierInfo.name;
+                tierDetail.textContent = tierInfo.price;
+                document.getElementById('renewBanner').classList.remove('visible');
+            } else if (!isActive && isTrialExpired) {
+                // Expired
+                tierCard.className = 'tier-card expired';
+                tierBadge.textContent = 'EXPIRED';
+                tierName.textContent = 'Subscription Expired';
+                tierDetail.textContent = 'Please renew to continue';
+                document.getElementById('renewBanner').classList.add('visible');
+            } else if (trialEndsAt && !isTrialExpired) {
+                // Active trial
+                const daysLeft = Math.max(0, Math.ceil((trialEndsAt - new Date()) / (1000 * 60 * 60 * 24)));
                 tierCard.className = 'tier-card trial';
                 tierBadge.textContent = 'TRIAL';
                 tierName.textContent = 'Free Trial';
+                tierDetail.textContent = `${daysLeft} days remaining`;
                 
-                const trialEnd = new Date(currentClient.trial_end_date);
-                const daysLeft = Math.max(0, Math.ceil((trialEnd - new Date()) / (1000 * 60 * 60 * 24)));
-                tierDetail.textContent = `${daysLeft} days remaining • ${currentClient.posts_remaining || 0} posts left`;
-                
-                if (daysLeft <= 2 || !isTrialActive) {
+                if (daysLeft <= 2) {
                     document.getElementById('renewBanner').classList.add('visible');
                 }
-            } else if (!isSubscriptionActive) {
-                tierCard.className = 'tier-card expired';
-                tierBadge.textContent = 'EXPIRED';
-                tierName.textContent = tierInfo.name;
-                tierDetail.textContent = 'Subscription expired';
-                document.getElementById('renewBanner').classList.add('visible');
             } else {
+                // Fallback
                 tierCard.className = 'tier-card';
-                tierBadge.textContent = tier === 'content' ? 'BASIC' : tier === 'full' ? 'PREMIUM' : 'PRO';
+                tierBadge.textContent = tier.toUpperCase();
                 tierName.textContent = tierInfo.name;
-                
-                const renewDate = new Date(currentClient.subscription_end_date || currentClient.next_billing_date);
-                tierDetail.textContent = `${tierInfo.price} • Renews ${renewDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`;
+                tierDetail.textContent = tierInfo.price;
             }
 
             // Usage
-            const used = currentClient.posts_used_this_month || 0;
-            const limit = tier === 'trial' ? 16 : tierInfo.limit;
+            const used = currentClient.posts_used || 0;
+            const limit = isAdmin ? 9999 : (currentClient.posts_limit || tierInfo.limit || 100);
             const percentage = Math.min(100, (used / limit) * 100);
 
             document.getElementById('usageCount').textContent = used;
-            document.getElementById('usageLimit').textContent = limit;
+            document.getElementById('usageLimit').textContent = isAdmin ? '∞' : limit;
             
             const usageFill = document.getElementById('usageFill');
-            usageFill.style.width = `${percentage}%`;
+            usageFill.style.width = isAdmin ? '0%' : `${percentage}%`;
             usageFill.className = 'usage-fill' + (percentage > 90 ? ' danger' : percentage > 70 ? ' warning' : '');
 
             // Stats
-            document.getElementById('totalPosts').textContent = currentClient.total_posts || 0;
+            document.getElementById('totalPosts').textContent = currentClient.posts_used || 0;
             document.getElementById('photoLibrary').textContent = currentClient.photoCount || 0;
             
             const createdAt = new Date(currentClient.created_at);
@@ -877,23 +867,11 @@
             contentBtn.href = `${CONFIG.contentFormUrl}?email=${encodeURIComponent(currentClient.email)}`;
             photosBtn.href = `${CONFIG.photoUploadUrl}?email=${encodeURIComponent(currentClient.email)}`;
 
-            // Disable photos button if tier doesn't include images
-            if (!tierInfo.hasImages && tier !== 'trial') {
+            // Disable photos button if tier doesn't include images (unless admin)
+            if (!isAdmin && !tierInfo.hasImages) {
                 photosBtn.classList.add('disabled');
                 photosBtn.querySelector('.action-sublabel').textContent = 'Upgrade required';
             }
-        }
-
-        function checkTrialStatus() {
-            if (!currentClient.trial_end_date) return false;
-            const trialEnd = new Date(currentClient.trial_end_date);
-            return trialEnd > new Date() && (currentClient.posts_remaining || 0) > 0;
-        }
-
-        function checkSubscriptionStatus() {
-            if (!currentClient.subscription_end_date && !currentClient.next_billing_date) return false;
-            const endDate = new Date(currentClient.subscription_end_date || currentClient.next_billing_date);
-            return endDate > new Date() && currentClient.subscription_status === 'active';
         }
 
         function updateTimeOfDay() {
